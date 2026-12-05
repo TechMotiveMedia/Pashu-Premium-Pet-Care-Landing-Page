@@ -4,11 +4,40 @@
 
 document.getElementById('year').textContent = new Date().getFullYear();
 
-/* ---------- Nav shrink on scroll ---------- */
+/* ---------- Nav shrink on scroll & mobile/tablet menu ---------- */
 const nav = document.getElementById('nav');
+const navToggle = document.getElementById('navToggle');
+const navLinks = document.getElementById('navLinks');
+
 window.addEventListener('scroll', () => {
-  nav.classList.toggle('is-scrolled', window.scrollY > 30);
+  if (nav) nav.classList.toggle('is-scrolled', window.scrollY > 30);
 }, { passive: true });
+
+if (nav && navToggle && navLinks) {
+  const closeNav = () => {
+    nav.classList.remove('is-menu-open');
+    navToggle.setAttribute('aria-expanded', 'false');
+    navToggle.setAttribute('aria-label', 'Open navigation menu');
+  };
+
+  navToggle.addEventListener('click', () => {
+    const open = nav.classList.toggle('is-menu-open');
+    navToggle.setAttribute('aria-expanded', String(open));
+    navToggle.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+  });
+
+  navLinks.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', closeNav);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!nav.contains(e.target)) closeNav();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeNav();
+  });
+}
 
 /* ---------- Scroll reveal ---------- */
 const revealEls = document.querySelectorAll('.reveal');
@@ -47,9 +76,26 @@ function updatePawTrail() {
 window.addEventListener('scroll', updatePawTrail, { passive: true });
 updatePawTrail();
 
-/* ---------- Custom service dropdown (block design) ---------- */
+/* ---------- Custom service dropdown & dynamic form fields ---------- */
 const serviceSelect = document.getElementById('serviceSelect');
+const dynamicFieldsContainer = document.getElementById('dynamicFields');
 let resetServiceSelect = () => {};
+let selectServiceByName = () => {};
+
+const updateDynamicFields = (serviceName) => {
+  if (!dynamicFieldsContainer) return;
+  let activeGroup = 'default';
+  if (serviceName === 'Pet Homestay | Bibwewadi, Pune') activeGroup = 'homestay';
+  else if (serviceName === 'Dog Training & Behaviour Modification') activeGroup = 'training';
+  else if (serviceName === 'Pet Sitting' || serviceName === 'Dog Walking') activeGroup = 'care';
+  else if (serviceName === 'Canine Nutrition Consultation') activeGroup = 'nutrition';
+  else if (serviceName === 'Pet Transportation') activeGroup = 'transport';
+
+  dynamicFieldsContainer.querySelectorAll('[data-dynamic-group]').forEach((group) => {
+    const show = group.dataset.dynamicGroup === activeGroup;
+    group.classList.toggle('is-hidden', !show);
+  });
+};
 
 if (serviceSelect) {
   const trigger = document.getElementById('serviceTrigger');
@@ -72,14 +118,15 @@ if (serviceSelect) {
     options.forEach((o, idx) => o.classList.toggle('is-active', idx === i));
     if (i > -1) options[i].scrollIntoView({ block: 'nearest' });
   };
-  const choose = (opt) => {
+  const choose = (opt, focusTrigger = true) => {
     input.value = opt.dataset.value;
     valueEl.textContent = opt.dataset.value;
     valueEl.classList.remove('is-placeholder');
     options.forEach(o => o.setAttribute('aria-selected', String(o === opt)));
     serviceSelect.classList.remove('has-error');
+    updateDynamicFields(opt.dataset.value);
     closeMenu();
-    trigger.focus();
+    if (focusTrigger) trigger.focus();
   };
 
   trigger.addEventListener('click', () => (isOpen() ? closeMenu() : openMenu()));
@@ -95,44 +142,110 @@ if (serviceSelect) {
   });
   document.addEventListener('click', (e) => { if (!serviceSelect.contains(e.target)) closeMenu(); });
 
+  selectServiceByName = (name) => {
+    const match = options.find((o) => o.dataset.value === name);
+    if (match) choose(match, false);
+  };
+
   resetServiceSelect = () => {
     input.value = '';
     valueEl.textContent = 'Select a service';
     valueEl.classList.add('is-placeholder');
     options.forEach(o => o.setAttribute('aria-selected', 'false'));
     serviceSelect.classList.remove('has-error');
+    updateDynamicFields('');
     closeMenu();
   };
 }
 
-/* ---------- Service cards: clamp the copy and offer "Read more" ---------- */
-const svcCards = document.querySelectorAll('.svc');
+document.querySelectorAll('[data-enquire-service]').forEach((link) => {
+  link.addEventListener('click', () => {
+    selectServiceByName(link.dataset.enquireService);
+  });
+});
 
-// Only reveal the toggle on cards whose copy is actually clipped.
+/* ---------- Service cards: open modal popup on "Read more" ---------- */
+const svcCards = document.querySelectorAll('.svc');
+const serviceModal = document.getElementById('serviceModal');
+const serviceModalImg = document.getElementById('serviceModalImg');
+const serviceModalCat = document.getElementById('serviceModalCat');
+const serviceModalTitle = document.getElementById('serviceModalTitle');
+const serviceModalText = document.getElementById('serviceModalText');
+const serviceModalEnquire = document.getElementById('serviceModalEnquire');
+const serviceModalWhatsapp = document.getElementById('serviceModalWhatsapp');
+const serviceModalClose = document.getElementById('serviceModalClose');
+let lastFocusedBtn = null;
+
 const measureSvcCards = () => {
   svcCards.forEach((card) => {
-    if (card.classList.contains('is-open') || card.classList.contains('is-hidden')) return;
-    const text = card.querySelector('.svc__text');
     const more = card.querySelector('.svc__more');
-    if (!text || !more) return;
-    more.classList.toggle('is-shown', text.scrollHeight > text.clientHeight + 2);
+    if (more) more.classList.add('is-shown');
   });
 };
+
+const closeServiceModal = () => {
+  if (!serviceModal || serviceModal.hidden) return;
+  serviceModal.hidden = true;
+  document.body.classList.remove('modal-open');
+  if (lastFocusedBtn) {
+    lastFocusedBtn.setAttribute('aria-expanded', 'false');
+    lastFocusedBtn.focus();
+    lastFocusedBtn = null;
+  }
+};
+
+const openServiceModal = (card, triggerBtn) => {
+  if (!serviceModal) return;
+  const img = card.querySelector('.svc__media img');
+  const cat = card.querySelector('.svc__cat');
+  const title = card.querySelector('h3');
+  const text = card.querySelector('.svc__text');
+  const enquireLink = card.querySelector('.svc__link');
+  const serviceName = (enquireLink && enquireLink.dataset.enquireService) || (title ? title.textContent.trim() : '');
+
+  if (img && serviceModalImg) {
+    serviceModalImg.src = img.getAttribute('src') || '';
+    serviceModalImg.alt = img.getAttribute('alt') || serviceName;
+  }
+  if (serviceModalCat) serviceModalCat.textContent = cat ? cat.textContent.trim() : '';
+  if (serviceModalTitle) serviceModalTitle.textContent = title ? title.textContent.trim() : '';
+  if (serviceModalText && text) serviceModalText.innerHTML = text.innerHTML;
+  if (serviceModalEnquire) serviceModalEnquire.dataset.modalService = serviceName;
+  if (serviceModalWhatsapp) {
+    const msg = `Hi Pashu! I'd like to enquire about ${serviceName}.`;
+    serviceModalWhatsapp.href = `https://wa.me/919403183091?text=${encodeURIComponent(msg)}`;
+  }
+
+  lastFocusedBtn = triggerBtn;
+  if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'true');
+  serviceModal.hidden = false;
+  document.body.classList.add('modal-open');
+  if (serviceModalClose) serviceModalClose.focus();
+};
+
+if (serviceModal) {
+  serviceModal.querySelectorAll('[data-modal-close]').forEach((el) => {
+    el.addEventListener('click', closeServiceModal);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !serviceModal.hidden) closeServiceModal();
+  });
+  if (serviceModalEnquire) {
+    serviceModalEnquire.addEventListener('click', () => {
+      const name = serviceModalEnquire.dataset.modalService;
+      if (name) selectServiceByName(name);
+      closeServiceModal();
+    });
+  }
+}
 
 svcCards.forEach((card) => {
   const more = card.querySelector('.svc__more');
   if (!more) return;
-  more.addEventListener('click', () => {
-    const open = card.classList.toggle('is-open');
-    more.textContent = open ? 'Show less' : 'Read more';
-    more.setAttribute('aria-expanded', String(open));
-  });
+  more.addEventListener('click', () => openServiceModal(card, more));
 });
 
 measureSvcCards();
-window.addEventListener('load', measureSvcCards);
-window.addEventListener('resize', measureSvcCards);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureSvcCards);
 
 /* ---------- Services carousel ---------- */
 const servicesViewport = document.getElementById('servicesViewport');
@@ -294,7 +407,6 @@ if (servicesFilter) {
 /* ---------- Contact / booking form (EmailJS) ---------- */
 const bookingForm = document.getElementById('bookingForm');
 const bookingStatus = document.getElementById('bookingStatus');
-const bookingSubmit = bookingForm.querySelector('button[type="submit"]');
 
 // --- EmailJS configuration -----------------------------------------------
 // Only the PUBLIC key is safe in client-side code. NEVER put the EmailJS
@@ -312,6 +424,7 @@ const WHATSAPP_REDIRECT_DELAY = 1200;
 // -------------------------------------------------------------------------
 
 const setStatus = (message, isSuccess) => {
+  if (!bookingStatus) return;
   bookingStatus.textContent = message;
   bookingStatus.classList.toggle('is-success', Boolean(isSuccess));
 };
@@ -322,13 +435,27 @@ const buildWhatsAppUrl = (data) => {
   const lines = [
     `Hi Pashu! I'd like to enquire about ${data.service}.`,
     '',
+    `Owner: ${data.ownerName || dash}`,
+    `Phone: ${data.phone || dash}`,
+    ...(data.email ? [`Email: ${data.email}`] : []),
+    `Location: ${data.location || dash}`,
     `Pet's name: ${data.petName || dash}`,
     `Species: ${data.species || dash}`,
-    `Service needed: ${data.service}`,
-    `Preferred start date: ${data.startDate || dash}`,
-    `Phone: ${data.phone || dash}`,
+    `Age & Breed: ${data.petDetails || dash}`,
+    `Service required: ${data.service}`,
   ];
-  if (data.notes) lines.push(`Notes: ${data.notes}`);
+  if (data.checkInDate || data.checkOutDate) {
+    lines.push(`Check-in: ${data.checkInDate || dash}`, `Check-out: ${data.checkOutDate || dash}`);
+  }
+  if (data.behaviourConcerns) lines.push(`Behavioural concerns: ${data.behaviourConcerns}`);
+  if (data.trainingFormat) lines.push(`Preferred format: ${data.trainingFormat}`);
+  if (data.careSchedule) lines.push(`Care schedule: ${data.careSchedule}`);
+  if (data.careStartDate) lines.push(`Start date: ${data.careStartDate}`);
+  if (data.dietInfo) lines.push(`Current diet / sensitivities: ${data.dietInfo}`);
+  if (data.routeInfo) lines.push(`Route: ${data.routeInfo}`);
+  if (data.travelDate) lines.push(`Travel date: ${data.travelDate}`);
+  if (data.startDate) lines.push(`Preferred start date: ${data.startDate}`);
+  if (data.notes) lines.push(`Requirements: ${data.notes}`);
 
   return `https://wa.me/${PASHU_WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`;
 };
@@ -348,52 +475,73 @@ if (window.emailjs) {
   emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
 }
 
-bookingForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const data = Object.fromEntries(new FormData(bookingForm).entries());
+if (bookingForm) {
+  const bookingSubmit = bookingForm.querySelector('button[type="submit"]');
 
-  if (!data.service) {
-    serviceSelect.classList.add('has-error');
-    document.getElementById('serviceTrigger').focus();
-    setStatus('Please choose a service for your enquiry.', false);
-    return;
-  }
+  bookingForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(bookingForm).entries());
 
-  const originalLabel = bookingSubmit.textContent;
-  bookingSubmit.disabled = true;
-  bookingSubmit.textContent = 'Sending…';
-  setStatus('Sending your request…', false);
+    if (!data.service) {
+      serviceSelect.classList.add('has-error');
+      document.getElementById('serviceTrigger').focus();
+      setStatus('Please choose a service for your enquiry.', false);
+      return;
+    }
 
-  const payload = {
-    petName: data.petName,
-    species: data.species,
-    service: data.service,
-    startDate: data.startDate,
-    phone: data.phone,
-    notes: data.notes || '—',
-    submittedAt: new Date().toLocaleString(),
-  };
+    const originalLabel = bookingSubmit.textContent;
+    bookingSubmit.disabled = true;
+    bookingSubmit.textContent = 'Submitting…';
+    setStatus('Submitting your enquiry…', false);
 
-  try {
-    if (!window.emailjs) throw new Error('EmailJS SDK not loaded');
+    const extraDetails = [
+      data.checkInDate && `Check-in: ${data.checkInDate}`,
+      data.checkOutDate && `Check-out: ${data.checkOutDate}`,
+      data.behaviourConcerns && `Behaviour: ${data.behaviourConcerns}`,
+      data.trainingFormat && `Format: ${data.trainingFormat}`,
+      data.careSchedule && `Schedule: ${data.careSchedule}`,
+      data.careStartDate && `Start: ${data.careStartDate}`,
+      data.dietInfo && `Diet: ${data.dietInfo}`,
+      data.routeInfo && `Route: ${data.routeInfo}`,
+      data.travelDate && `Travel: ${data.travelDate}`,
+      data.startDate && `Start: ${data.startDate}`,
+    ].filter(Boolean).join(' | ');
 
-    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, payload);
+    const payload = {
+      ownerName: data.ownerName,
+      email: data.email || '—',
+      location: data.location,
+      petName: data.petName,
+      species: data.species,
+      petDetails: data.petDetails,
+      service: data.service,
+      startDate: extraDetails || data.startDate || '—',
+      phone: data.phone,
+      notes: data.notes || '—',
+      submittedAt: new Date().toLocaleString(),
+    };
 
-    setStatus(
-      `Thanks! We've received your enquiry about ${data.service}${data.petName ? ` for ${data.petName}` : ''}. Opening WhatsApp to confirm…`,
-      true
-    );
-  } catch (err) {
-    console.error('EmailJS error:', err);
-    setStatus('Email could not be sent — opening WhatsApp so you can message us directly…', false);
-  } finally {
-    bookingSubmit.disabled = false;
-    bookingSubmit.textContent = originalLabel;
-  }
+    try {
+      if (!window.emailjs) throw new Error('EmailJS SDK not loaded');
 
-  // Always hand the visitor over to WhatsApp with their details pre-filled.
-  redirectToWhatsApp(data);
-});
+      await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, payload);
+
+      setStatus(
+        `Thanks, ${data.ownerName || 'pet parent'}! We've received your enquiry about ${data.service}${data.petName ? ` for ${data.petName}` : ''}. Opening WhatsApp…`,
+        true
+      );
+    } catch (err) {
+      console.error('EmailJS error:', err);
+      setStatus('Opening WhatsApp so you can send your enquiry directly…', false);
+    } finally {
+      bookingSubmit.disabled = false;
+      bookingSubmit.textContent = originalLabel;
+    }
+
+    // Always hand the visitor over to WhatsApp with their details pre-filled.
+    redirectToWhatsApp(data);
+  });
+}
 
 /* ---------- Smooth nav active link on click (mobile-friendly anchor scroll handled natively) ---------- */
 document.querySelectorAll('a[href^="#"]').forEach(link => {
