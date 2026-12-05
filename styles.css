@@ -867,6 +867,70 @@ fieldset.field{ border:none; padding:0; margin:0; }
 @media (max-width: 620px){ .trust__grid{ grid-template-columns: 1fr; } }
 
 /* =========================================================
+   WORKING HOURS
+   ========================================================= */
+.hours{
+  padding-bottom: 110px;
+  border-top: 1px solid rgba(22,48,42,.08);
+}
+.hours__grid{
+  max-width: var(--container); margin: 0 auto; padding: 0 28px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;
+}
+.hours-card{
+  background: var(--paper); border: 1px solid rgba(22,48,42,.12);
+  border-radius: var(--radius); padding: 32px;
+  display: flex; flex-direction: column;
+}
+.hours-card__tag{
+  display: inline-block; align-self: flex-start;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .06em;
+  color: var(--rust); background: rgba(193,80,46,.1);
+  padding: 5px 12px; border-radius: 100px; margin-bottom: 18px;
+}
+.hours-card__time{
+  font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.15;
+  color: var(--pine); margin-bottom: 6px;
+}
+.hours-card__days{
+  font-family: var(--font-mono); font-size: 13.5px; font-weight: 600;
+  color: var(--ink-soft); margin-bottom: 14px;
+}
+.hours-card__desc{
+  font-size: 15px; color: var(--ink-soft); line-height: 1.6;
+}
+.hours-card--featured{
+  background: var(--pine); border-color: var(--pine);
+}
+.hours-card--featured .hours-card__tag{
+  color: var(--pine); background: var(--amber);
+}
+.hours-card--featured .hours-card__time{ color: var(--cream); }
+.hours-card--featured .hours-card__days{ color: var(--amber); }
+.hours-card--featured .hours-card__desc{ color: rgba(250,243,228,.8); }
+.hours__notice{
+  max-width: calc(var(--container) - 56px); margin: 24px auto 0;
+  background: var(--paper); border: 1px solid rgba(193,80,46,.22);
+  border-radius: var(--radius); padding: 18px 24px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.hours__notice-badge{
+  font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .06em;
+  color: var(--paper); background: var(--rust);
+  padding: 5px 12px; border-radius: 100px; white-space: nowrap;
+}
+.hours__notice p{
+  font-size: 14.5px; color: var(--ink-soft); line-height: 1.55; flex: 1; min-width: 240px;
+}
+.hours__notice a{
+  color: var(--rust); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+@media (max-width: 760px){ .hours__grid{ grid-template-columns: 1fr; } }
+
+/* =========================================================
    CONTACT / DYNAMIC FORM ENHANCEMENTS
    ========================================================= */
 .contact__socials{ display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
@@ -1080,6 +1144,10 @@ body.modal-open{ overflow: hidden; }
   .trust{ padding-bottom: 72px; }
   .trust__grid{ padding: 0 20px; grid-template-columns: 1fr 1fr; }
 
+  .hours{ padding-bottom: 72px; }
+  .hours__grid{ padding: 0 20px; }
+  .hours__notice{ margin: 20px 20px 0; max-width: none; }
+
   .contact{ padding: 72px 20px; }
   .contact__inner{ grid-template-columns: 1fr; gap: 36px; }
   .field-row--3{ grid-template-columns: 1fr 1fr; }
@@ -1132,6 +1200,11 @@ body.modal-open{ overflow: hidden; }
   .trust{ padding-bottom: 60px; }
   .trust__grid{ padding: 0 16px; grid-template-columns: 1fr; gap: 14px; }
   .trust-card{ padding: 20px 18px; }
+
+  .hours{ padding-bottom: 60px; }
+  .hours__grid{ padding: 0 16px; gap: 16px; }
+  .hours-card{ padding: 24px 20px; }
+  .hours__notice{ margin: 16px 16px 0; padding: 16px 18px; }
 
   .contact{ padding: 56px 16px 84px; }
   .booking__form{ padding: 22px 16px; gap: 14px; }
